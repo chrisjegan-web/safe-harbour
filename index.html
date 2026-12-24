@@ -42,7 +42,7 @@ var TYPES=[
 var berths=[];
 var MAPS=[], mapIdx=1, map=null, chips=[];
 var boats=[], floats=[], blasts=[];
-var VERSION=17;
+var VERSION=18;
 var state='title', paused=false, score=0, away=0, best=0, time=0, spawnT=1, overT=0, nextId=1, clock=0;
 var pend=[];             // ships about to arrive: an arrow shows at the edge first
 var mpT=0, lastHonk=0;
@@ -478,6 +478,7 @@ function audioInit(){
   // Declaring it 'playback' (as a music or video page would be) lets it play regardless.
   try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}
   // resume from any non-running state: iOS also uses 'interrupted' (after a call, or switching apps), not just 'suspended'
+  if(document.hidden)return;
   if(AC){if(AC.state!=='running'){try{var rp=AC.resume();if(rp&&rp.catch)rp.catch(function(){});}catch(e){}}return;}
   try{
     var A=window.AudioContext||window.webkitAudioContext; if(!A)return;
@@ -1344,7 +1345,11 @@ document.addEventListener('click',audioInit);
 cv.addEventListener('pointercancel',function(e){delete draws[e.pointerId];delete aims[e.pointerId];});
 cv.addEventListener('contextmenu',function(e){e.preventDefault();});
 document.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
-document.addEventListener('visibilitychange',function(){if(document.hidden&&state==='play'&&mp.st!=='play')paused=true;if(!document.hidden&&AC)audioInit();});
+// leaving the game (home screen, another app, locking the phone) must silence it: on iPhones 'playback' sound otherwise carries on in the background
+function quiet(){if(AC&&AC.state==='running'){try{var sp=AC.suspend();if(sp&&sp.catch)sp.catch(function(){});}catch(e){}}}
+document.addEventListener('visibilitychange',function(){if(document.hidden){if(state==='play'&&mp.st!=='play')paused=true;quiet();}else if(AC)audioInit();});
+window.addEventListener('pagehide',quiet);
+window.addEventListener('pageshow',function(){if(AC&&!document.hidden)audioInit();});
 window.addEventListener('resize',resize);
 
 /* ---------- drawing ---------- */
@@ -1806,7 +1811,7 @@ resize();
 window.__hm={get mp(){return mp;},get pend(){return pend;},enterLobby:enterLobby,hostGame:hostGame,joinGame:joinGame,get chips(){return chips;},get pirates(){return pirates;},get balls(){return balls;},get stolen(){return stolen;},get sunk(){return sunk;},get total(){return total;},set total(v){total=v;},get ff(){return ff;},isOpen:isOpen,get lossKind(){return lossKind;},set pirT(v){pirT=v;},fireCannon:fireCannon,frame:frame,get clock(){return clock;},get score(){return score;},get map(){return map;},get monsters(){return monsters;},get surf(){return surf;},hudButtons:hudButtons,addMonster:addMonster,addSurf:addSurf,get schips(){return schips;},get settings(){return settings;},get opts(){return opts;},get night(){return night;},set night(v){night=v;},get diff(){return diff;},setDiff:setDiff,get dk(){return dk;},get nightT(){return nightT;},get paused(){return paused;},get hazards(){return hazards;},spawnHazard:spawnHazard,set hazT(v){hazT=v;},get review(){return [review,viewOpp];},get blasts(){return blasts;},get boats(){return boats;},get berths(){return berths;},get state(){return state;},get score(){return score;},get away(){return away;},get W(){return W;},get H(){return H;},update:update,spawn:spawn,undock:undock,newGame:newGame,setMap:setMap,isLand:function(x,y){return isLand(x,y);},
   set time(v){time=v;}};
 checkVersion();
-window.__hm2={get state(){return state;},set state(v){state=v;},get tut(){return tut;},get cd(){return cd;},get hops(){return hops;},get rings(){return rings;},get myName(){return myName;},get updateReady(){return updateReady;},set updateReady(v){updateReady=v;},get opts(){return opts;},get boats(){return boats;},get berths(){return berths;},get score(){return score;},get shake(){return shake;},VERSION:VERSION,verWarn:verWarn,get W(){return W;},get H(){return H;},get rot(){return rot;}};
+window.__hm2={get ac(){return AC?AC.state:'none';},get state(){return state;},set state(v){state=v;},get tut(){return tut;},get cd(){return cd;},get hops(){return hops;},get rings(){return rings;},get myName(){return myName;},get updateReady(){return updateReady;},set updateReady(v){updateReady=v;},get opts(){return opts;},get boats(){return boats;},get berths(){return berths;},get score(){return score;},get shake(){return shake;},VERSION:VERSION,verWarn:verWarn,get W(){return W;},get H(){return H;},get rot(){return rot;}};
 requestAnimationFrame(frame);
 })();
 </script>
