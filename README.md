@@ -12,4 +12,6 @@ One player taps **Two players → Host a game** and gets a four-letter code. The
 
 - `index.html` – the whole game (art, sound and rules are generated in code)
 - `peerjs.min.js` – [PeerJS](https://peerjs.com) 1.5.5 (MIT licence), used to connect two phones
+- `qrcode.js` – [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 by Kazuhiko Arase (MIT licence), draws the scan-to-join square
+- `version.json` – the current version number; the game checks it to offer an update (keep it equal to `VERSION` in `index.html`)
 - `manifest.json`, `icon-*.png` – home-screen name and icon
