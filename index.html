@@ -42,7 +42,7 @@ var TYPES=[
 var berths=[];
 var MAPS=[], mapIdx=1, map=null, chips=[];
 var boats=[], floats=[], blasts=[];
-var VERSION=18;
+var VERSION=19;
 var state='title', paused=false, score=0, away=0, best=0, time=0, spawnT=1, overT=0, nextId=1, clock=0;
 var pend=[];             // ships about to arrive: an arrow shows at the edge first
 var mpT=0, lastHonk=0;
@@ -1228,6 +1228,23 @@ function nearestBerth(p,b){
   return -1;
 }
 function lockOn(b,bi){b.path.push({x:berths[bi].x,y:berths[bi].y});b.targetIdx=bi;sfx('snap');}
+// The phone keeps the strip along its long edges for its own swipes (home bar, notifications), so a touch that starts
+// there never reaches the game. A ship in that strip gets a handle further in that picks it up just the same.
+function grabPt(b){
+  if(b.state==='docked'||b.gone)return null; var Z=66, G=104;
+  if(!rot){if(b.x<-20||b.x>W+20)return null; var gx=Math.max(34,Math.min(W-34,b.x)); if(b.y<Z&&b.y>-90)return{x:gx,y:G}; if(b.y>H-Z&&b.y<H+90)return{x:gx,y:H-G};}
+  else{if(b.y<-20||b.y>H+20)return null; var gy=Math.max(34,Math.min(H-34,b.y)); if(b.x<Z&&b.x>-90)return{x:G,y:gy}; if(b.x>W-Z&&b.x<W+90)return{x:W-G,y:gy};}
+  return null;
+}
+function leavingByPath(b){if(!b.path.length)return false;var l=b.path[b.path.length-1];return l.x<0||l.x>W||l.y<0||l.y>H;}
+function drawGrabs(){
+  for(var i=0;i<boats.length;i++){var b=boats[i], g=grabPt(b); if(!g||leavingByPath(b))continue; var held=false; for(var k in draws)if(draws[k]===b)held=true; if(held)continue;
+    var sx=Math.max(6,Math.min(W-6,b.x)), sy=Math.max(6,Math.min(H-6,b.y)), pu=0.5+0.5*Math.sin(clock*5+i);
+    ctx.setLineDash([3,7]); ctx.lineCap='round'; ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(g.x,g.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(8,40,58,.45)'; ctx.beginPath(); ctx.arc(g.x,g.y,19,0,7); ctx.fill();
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(g.x,g.y,15+pu*4,0,7); ctx.stroke();
+    ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(g.x,g.y,5,0,7); ctx.fill();}
+}
 function down(e){
   e.preventDefault();
   var p=toWorld(e);
@@ -1238,8 +1255,9 @@ function down(e){
   if(map.pirates){var cn=map.cannon();          // a drag that starts on the cannon aims it
     if(Math.hypot(p.x-cn.x,p.y-cn.y)<56){aims[e.pointerId]={x:p.x,y:p.y,moved:false};try{cv.setPointerCapture(e.pointerId);}catch(err){}return;}}
   var bestB=null, bd=1e9;
-  for(var i=0;i<boats.length;i++){var b=boats[i], d=Math.hypot(b.x-p.x,b.y-p.y);
-    if(d<Math.max(62,b.r*2.4)&&d<bd){bd=d;bestB=b;}}
+  for(var i=0;i<boats.length;i++){var b=boats[i], d=Math.hypot(b.x-p.x,b.y-p.y), g=grabPt(b), dg=g?Math.hypot(g.x-p.x,g.y-p.y):1e9;
+    if(d<Math.max(62,b.r*2.4)&&d<bd){bd=d;bestB=b;}
+    if(dg<52&&dg<bd){bd=dg;bestB=b;}}
   if(!bestB)return;
   for(var k in draws)if(draws[k]===bestB)delete draws[k];
   draws[e.pointerId]=bestB;
@@ -1574,6 +1592,7 @@ function render(){
     for(var rq=0;rq<2;rq++){var rv=Math.max(0,ru-rq*0.22);if(rv<=0)continue;ctx.globalAlpha=0.6*(1-rv);ctx.lineWidth=3.5*(1-rv)+0.5;ctx.beginPath();ctx.ellipse(rg.x,rg.y,16+rv*52,(16+rv*52)*0.8,0,0,7);ctx.stroke();}}
   ctx.globalAlpha=1;
   for(i=0;i<boats.length;i++)drawBoat(boats[i]);
+  if(state==='play')drawGrabs();
   for(i=0;i<hops.length;i++){      // crates hopping from the ship onto the quay
     var hp=hops[i], hu=Math.min(1,hp.t/0.42), gx=hp.x0+(hp.x1-hp.x0)*hu, gy=hp.y0+(hp.y1-hp.y0)*hu, lift=Math.sin(hu*Math.PI)*34,
       hz=hu<1?1+0.4*Math.sin(hu*Math.PI):1+0.3*Math.max(0,1-(hp.t-0.42)/0.14), hw=13*hz;
